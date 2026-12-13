@@ -12,6 +12,8 @@ public interface SysUserService {
 
     boolean updateById(SysUser sysUser);
 
+    boolean updatePasswordById(Long id, String rawPassword);
+
     boolean updateRoleById(Long id, Integer role);
 
     SysUser getById(Long id);

@@ -2,8 +2,6 @@ package com.example.end.controller;
 
 import com.example.end.audit.Log;
 import com.example.end.auth.AccessService;
-import com.example.end.auth.PasswordChangeRequest;
-import com.example.end.auth.PasswordUtil;
 import com.example.end.config.UserRoleConfig;
 import com.example.end.pojo.Result;
 import com.example.end.pojo.SysUser;
@@ -71,7 +69,7 @@ public class SysUserController {
             if (existingUser == null) {
                 return Result.error(404, "user not found");
             }
-            sysUser.setPassword(existingUser.getPassword());
+            sysUser.setPassword(null);
             sysUser.setRole(existingUser.getRole());
         }
         boolean updated = sysUserService.updateById(sysUser);
@@ -93,24 +91,6 @@ public class SysUserController {
     @GetMapping
     public Result<List<SysUser>> getAll() {
         return Result.success(sysUserService.getAll());
-    }
-
-    @Log("修改密码")
-    @PostMapping("/change-password")
-    public Result<Boolean> changePassword(@RequestBody PasswordChangeRequest request) {
-        SysUser currentUser = accessService.currentUser();
-        if (currentUser == null) {
-            return Result.error(401, "unauthorized");
-        }
-        if (request == null || request.getOldPassword() == null || request.getNewPassword() == null
-                || request.getOldPassword().isBlank() || request.getNewPassword().isBlank()) {
-            return Result.error(400, "oldPassword and newPassword are required");
-        }
-        if (!PasswordUtil.matches(request.getOldPassword(), currentUser.getPassword())) {
-            return Result.error(400, "old password is incorrect");
-        }
-        currentUser.setPassword(PasswordUtil.md5(request.getNewPassword().trim()));
-        return Result.success(sysUserService.updateById(currentUser));
     }
 
     private <T> Result<T> forbidden() {

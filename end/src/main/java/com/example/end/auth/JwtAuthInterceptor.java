@@ -29,7 +29,7 @@ public class JwtAuthInterceptor implements org.springframework.web.servlet.Handl
 
         String token = request.getHeader("token");
         if (token == null || token.isBlank()) {
-            writeUnauthorized(response, "missing token");
+            writeUnauthorized(response, "缺少令牌");
             return false;
         }
 

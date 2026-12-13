@@ -3,16 +3,14 @@ import { computed } from 'vue'
 import ActionModal from './components/workspace/ActionModal.vue'
 import LoginView from './components/workspace/LoginView.vue'
 import AppSidebar from './components/workspace/AppSidebar.vue'
-import ProjectBreakdownModal from './components/workspace/ProjectBreakdownModal.vue'
-import ProjectWorkspaceModal from './components/workspace/ProjectWorkspaceModal.vue'
 import WorkspaceAlert from './components/workspace/WorkspaceAlert.vue'
 import LogsPage from './components/workspace/pages/LogsPage.vue'
 import MembersPage from './components/workspace/pages/MembersPage.vue'
+import OperateLogsPage from './components/workspace/pages/OperateLogsPage.vue'
 import OverviewPage from './components/workspace/pages/OverviewPage.vue'
 import ProfilePage from './components/workspace/pages/ProfilePage.vue'
 import ProjectsPage from './components/workspace/pages/ProjectsPage.vue'
 import SummariesPage from './components/workspace/pages/SummariesPage.vue'
-import SystemLogsPage from './components/workspace/pages/SystemLogsPage.vue'
 import TasksPage from './components/workspace/pages/TasksPage.vue'
 import { useWorkspaceApp } from './composables/useWorkspaceApp'
 
@@ -25,7 +23,7 @@ const pageComponent = computed(() => ({
   logs: LogsPage,
   summaries: SummariesPage,
   members: MembersPage,
-  operateLogs: SystemLogsPage,
+  operateLogs: OperateLogsPage,
   profile: ProfilePage,
 }[app.activeMenu.value] || OverviewPage))
 
@@ -48,9 +46,9 @@ const pageProps = computed(() => {
       projectStatusLabel: app.projectStatusLabel,
     },
     projects: {
+      ...common,
       canCreateProject: app.canCreateProject.value,
-      collections: app.collections,
-      isManager: app.isManager.value,
+      modalOpen: app.modalState.project,
       priorityLabel: app.priorityLabel,
       projectStatusLabel: app.projectStatusLabel,
       userNameById: app.userNameById,
@@ -80,13 +78,13 @@ const pageProps = computed(() => {
     },
     members: {
       ...common,
-      isAdmin: Number(app.currentUser.value?.role) === 0,
+      isAdmin: app.isAdmin.value,
       modalOpen: app.modalState.member,
       roleLabel: app.roleLabel,
     },
     operateLogs: {
       loading: app.loading.value,
-      systemLogState: app.operateLogState,
+      operateLogState: app.operateLogState,
     },
     profile: {
       currentUser: app.currentUser.value,
@@ -151,13 +149,13 @@ const pageProps = computed(() => {
           @close-member-modal="app.closeMemberModal"
           @close-password-modal="app.closePasswordModal"
           @close-profile-modal="app.closeProfileModal"
+          @close-project-modal="app.closeProjectModal"
           @close-summary-modal="app.closeSummaryModal"
           @close-task-modal="app.closeTaskModal"
-          @create-project="app.openProjectWorkspace()"
+          @create-project="app.openProjectCreate"
           @edit-log="app.editLog"
           @edit-member="app.editMember"
           @edit-project="app.editProject"
-          @edit-summary="app.editSummary"
           @edit-task="app.editTask"
           @open-log-create="app.openLogCreate"
           @open-member-create="app.openMemberCreate"
@@ -166,8 +164,6 @@ const pageProps = computed(() => {
           @open-summary-create="app.openSummaryCreate"
           @open-task-create="app.openTaskCreate"
           @reload="app.refreshOperateLogs"
-          @update:page="app.updateOperateLogPage"
-          @update:page-size="app.updateOperateLogPageSize"
           @remove-log="app.requestRemoveLog"
           @remove-member="app.requestRemoveMember"
           @remove-project="app.requestRemoveProject"
@@ -176,42 +172,14 @@ const pageProps = computed(() => {
           @submit-log="app.submitLog"
           @submit-member="app.submitMember"
           @submit-profile="app.submitProfile"
+          @submit-project="app.submitProject"
           @submit-summary="app.submitSummary"
           @submit-task="app.submitTask"
           @update-task-status="app.updateMyTaskStatus"
+          @update:page="app.updateOperateLogPage"
+          @update:page-size="app.updateOperateLogPageSize"
         />
       </main>
-
-      <ProjectWorkspaceModal
-        :can-create-project="app.canCreateProject.value"
-        :can-view-project-form="app.canViewProjectForm.value"
-        :create-project-needs-breakdown="app.createProjectNeedsBreakdown.value"
-        :editing="app.editing"
-        :editor="app.editor"
-        :open="app.projectWorkspaceOpen.value"
-        :saving="app.saving.value"
-        :user-name-by-id="app.userNameById"
-        @close="app.closeProjectWorkspace"
-        @reset-project="app.resetEditor('project')"
-        @submit-project="app.submitProject"
-        @update:create-project-needs-breakdown="app.createProjectNeedsBreakdown.value = $event"
-      />
-
-      <ProjectBreakdownModal
-        :ai-form="app.aiForm"
-        :breakdown-result="app.breakdownResult.value"
-        :can-use-ai-workspace="app.canUseAiWorkspace.value"
-        :collections="app.collections"
-        :open="app.breakdownModalOpen.value"
-        :saving="app.saving.value"
-        :selected-breakdown-indexes="app.selectedBreakdownIndexes.value"
-        :user-name-by-id="app.userNameById"
-        @close="app.closeBreakdownModal"
-        @generate-breakdown="app.generateProjectBreakdown"
-        @import-breakdown="app.importSelectedBreakdownTasks"
-        @reset-ai="app.resetAiWorkspace"
-        @toggle-breakdown="app.toggleBreakdown"
-      />
 
       <ActionModal
         :open="app.deleteDialog.open"

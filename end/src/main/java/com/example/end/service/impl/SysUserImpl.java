@@ -50,6 +50,14 @@ public class SysUserImpl implements SysUserService {
     }
 
     @Override
+    public boolean updatePasswordById(Long id, String rawPassword) {
+        if (id == null || rawPassword == null || rawPassword.isBlank()) {
+            return false;
+        }
+        return sysUserMapper.updatePasswordById(id, PasswordUtil.md5(rawPassword.trim())) > 0;
+    }
+
+    @Override
     public boolean updateRoleById(Long id, Integer role) {
         return sysUserMapper.updateRoleById(id, role) > 0;
     }

@@ -4,6 +4,8 @@ import com.example.end.auth.AccessService;
 import com.example.end.pojo.OperateLog;
 import com.example.end.pojo.SysUser;
 import com.example.end.service.OperateLogService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -15,6 +17,7 @@ import java.util.Map;
 
 @Component
 public class OperationAuditRecorder {
+    private static final Logger log = LoggerFactory.getLogger(OperationAuditRecorder.class);
     private static final int MAX_TEXT_LENGTH = 4000;
     private static final List<String> SENSITIVE_KEYS = Arrays.asList("password", "oldPassword", "newPassword");
 
@@ -33,18 +36,22 @@ public class OperationAuditRecorder {
     }
 
     public void record(String className, String methodName, Object methodParams, Object returnValue, long startTimeMillis) {
-        OperateLog log = new OperateLog();
-        SysUser currentUser = accessService.currentUser();
-        log.setOperateEmpId(currentUser == null ? null : currentUser.getId());
-        log.setOperateEmpName(currentUser == null ? null : (currentUser.getRealName() == null || currentUser.getRealName().isBlank()
-                ? currentUser.getUsername()
-                : currentUser.getRealName()));
-        log.setClassName(className);
-        log.setMethodName(methodName);
-        log.setMethodParams(toJson(methodParams));
-        log.setReturnValue(toJson(returnValue));
-        log.setCostTime(System.currentTimeMillis() - startTimeMillis);
-        operateLogService.add(log);
+        try {
+            OperateLog operateLog = new OperateLog();
+            SysUser currentUser = accessService.currentUser();
+            operateLog.setOperateEmpId(currentUser == null ? null : currentUser.getId());
+            operateLog.setOperateEmpName(currentUser == null ? null : (currentUser.getRealName() == null || currentUser.getRealName().isBlank()
+                    ? currentUser.getUsername()
+                    : currentUser.getRealName()));
+            operateLog.setClassName(className);
+            operateLog.setMethodName(methodName);
+            operateLog.setMethodParams(toJson(methodParams));
+            operateLog.setReturnValue(toJson(returnValue));
+            operateLog.setCostTime(System.currentTimeMillis() - startTimeMillis);
+            operateLogService.add(operateLog);
+        } catch (Exception ex) {
+            log.warn("审计日志写入失败，不影响业务操作", ex);
+        }
     }
 
     private String toJson(Object value) {

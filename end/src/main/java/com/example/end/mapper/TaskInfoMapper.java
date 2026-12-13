@@ -14,8 +14,8 @@ import java.util.List;
 public interface TaskInfoMapper {
 
     @Insert("""
-            insert into task_info (creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, ai_suggestion, created_time, updated_time)
-            values (#{creatorId}, #{assigneeId}, #{projectId}, #{parentId}, #{title}, #{description}, #{priority}, #{status}, #{dueDate}, #{aiSuggestion}, now(), now())
+            insert into task_info (creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, created_time, updated_time)
+            values (#{creatorId}, #{assigneeId}, #{projectId}, #{parentId}, #{title}, #{description}, #{priority}, #{status}, #{dueDate}, now(), now())
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(TaskInfo taskInfo);
@@ -34,28 +34,27 @@ public interface TaskInfoMapper {
                 priority = #{priority},
                 status = #{status},
                 due_date = #{dueDate},
-                ai_suggestion = #{aiSuggestion},
                 updated_time = now()
             where id = #{id}
             """)
     int updateById(TaskInfo taskInfo);
 
     @Select("""
-            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, ai_suggestion, created_time, updated_time
+            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, created_time, updated_time
             from task_info
             where id = #{id}
             """)
     TaskInfo selectById(Long id);
 
     @Select("""
-            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, ai_suggestion, created_time, updated_time
+            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, created_time, updated_time
             from task_info
             order by id desc
             """)
     List<TaskInfo> selectAll();
 
     @Select("""
-            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, ai_suggestion, created_time, updated_time
+            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, created_time, updated_time
             from task_info
             where project_id in (
                 select id
@@ -67,7 +66,7 @@ public interface TaskInfoMapper {
     List<TaskInfo> selectAllByOwnerId(Long ownerId);
 
     @Select("""
-            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, ai_suggestion, created_time, updated_time
+            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, created_time, updated_time
             from task_info
             where project_id in (
                 select distinct project_id
@@ -80,7 +79,7 @@ public interface TaskInfoMapper {
     List<TaskInfo> selectAllByParticipantId(Long userId);
 
     @Select("""
-            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, ai_suggestion, created_time, updated_time
+            select id, creator_id, assignee_id, project_id, parent_id, title, description, priority, status, due_date, created_time, updated_time
             from task_info
             where assignee_id = #{userId}
             order by id desc

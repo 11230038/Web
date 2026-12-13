@@ -1,2 +1,12 @@
-end\src\main\resources\application.properties
-end\src\main\resources\application-ai.properties
+# 依赖与构建产物
+front/node_modules/
+front/.vite/
+end/target/
+end/logs/
+*.log
+
+# 本地配置与密钥
+.env
+.env.local
+end/src/main/resources/application.properties
+end/src/main/resources/application-ai.properties

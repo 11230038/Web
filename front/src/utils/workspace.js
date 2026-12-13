@@ -32,7 +32,6 @@ export function emptyTask() {
     priority: 1,
     status: 0,
     dueDate: '',
-    aiSuggestion: '',
   }
 }
 
@@ -83,11 +82,4 @@ export function priorityLabel(priority) {
 
 export function summaryTypeLabel(type) {
   return { 0: '阶段总结', 1: '最终总结' }[type] || '未分类'
-}
-
-export function mapPriority(priority) {
-  const normalized = String(priority || '').trim().toLowerCase()
-  if (normalized.includes('high') || normalized.includes('高')) return 2
-  if (normalized.includes('low') || normalized.includes('低')) return 0
-  return 1
 }

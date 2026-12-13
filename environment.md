@@ -1,6 +1,6 @@
 # 项目环境总览
 
-这份文档专门记录当前项目 `front` 和 `end` 所使用的全部环境、默认配置与启动方式。
+本文记录 `front` 与 `end` 的实际环境、默认配置、启动方式与容器部署入口。
 
 ## 目录对应
 
@@ -10,11 +10,13 @@
 
 ## 整体技术栈
 
-- 前端：Vue 3、Vite
-- 后端：Spring Boot 4、MyBatis
-- 数据库：MySQL 8.x
+- 前端：Vue 3 + Vite 7
+- 后端：Spring Boot 4 + Spring MVC + MyBatis 注解 SQL
+- 数据库：openGauss 5.0（Docker 交付）；MySQL 8.0.37（本地开发）
+- 鉴权：自实现 JWT（HS256）
 - 构建工具：npm、Maven
 - Java 版本：JDK 17
+- 容器：Docker + Docker Compose
 
 ## 前端环境
 
@@ -26,18 +28,16 @@
 
 ### 前端依赖
 
-来自 [front/package.json]：
+来自 `front/package.json`：
 
 - `vue`：`^3.5.27`
 - `vite`：`^7.3.1`
 - `@vitejs/plugin-vue`：`^6.0.3`
-- `vite-plugin-vue-devtools`：`^8.0.5`
 
 ### 前端脚本
 
-在 `front/` 目录执行：
-
 ```bash
+cd front
 npm install
 npm run dev
 npm run build
@@ -46,34 +46,30 @@ npm run preview
 
 ### 前端代理配置
 
-来自 [front/vite.config.js](/C:/Users/鄭昊/Desktop/Web/front/vite.config.js)：
+`vite.config.js` 把以下 7 组请求转发到 `http://127.0.0.1:8080`：
 
-- Vite 开发服务器通过代理把以下请求转发到 `http://127.0.0.1:8080`
-- 代理路径：
-  - `/auth`
-  - `/projectInfos`
-  - `/taskInfos`
-  - `/taskLogs`
-  - `/taskSummaries`
-  - `/sysUsers`
-  - `/operateLogs`
-  - `/api`
+- `/auth`
+- `/projectInfos`
+- `/taskInfos`
+- `/taskLogs`
+- `/taskSummaries`
+- `/sysUsers`
+- `/operateLogs`
 
-说明：
-- `vite.config.js` 中没有显式指定前端端口，因此开发端口使用 Vite 默认值。
-- 前端目前未发现 `VITE_` 开头的环境变量配置。
+前端开发端口使用 Vite 默认值 `5173`。
 
 ## 后端环境
 
 ### 基础环境
 
 - JDK：`17`
-- Maven：建议 `3.9+`
+- Maven：`3.9+`
 - 打包产物：`end/target/end-0.0.1-SNAPSHOT.jar`
+- 服务端口：`8080`
 
 ### 后端核心依赖
 
-来自 [end/pom.xml](/C:/Users/鄭昊/Desktop/Web/end/pom.xml)：
+来自 `end/pom.xml`：
 
 - `spring-boot-starter-parent`：`4.0.2`
 - `spring-boot-starter-webmvc`
@@ -81,125 +77,87 @@ npm run preview
 - `aspectjweaver`：`1.9.25.1`
 - `mybatis-spring-boot-starter`：`4.0.1`
 - `mysql-connector-j`
+- `opengauss-jdbc`：`5.0.0`
 - `lombok`：`1.18.42`
 
 ### 后端脚本
 
-在 `end/` 目录执行：
-
 ```bash
+cd end
 mvn spring-boot:run
-mvn test
 mvn package
 java -jar target/end-0.0.1-SNAPSHOT.jar
 ```
 
 ## 数据库环境
 
-### 基础要求
+### 本地开发（MySQL）
 
-- 数据库：MySQL `8.x`
 - 默认库名：`mini_semester`
-- 字符集建议：`utf8mb4`
-
-### 建库语句
+- 字符集：`utf8mb4`
 
 ```sql
 CREATE DATABASE mini_semester CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 初始化脚本
+后端启动时自动执行：
 
-后端启动时会自动执行：
+- `end/src/main/resources/schema.sql`
+- `end/src/main/resources/data.sql`
 
-- [end/src/main/resources/schema.sql]
-- [end/src/main/resources/data.sql]
+### Docker 交付（openGauss）
 
-说明：
-- `schema.sql` 负责建表
-- `data.sql` 负责初始化演示数据
+容器启动后由后端自动执行：
+
+- `end/src/main/resources/schema-opengauss.sql`
+- `end/src/main/resources/data-opengauss.sql`
+
+脚本使用 `BIGSERIAL`、`TIMESTAMP`、命名约束与触发器维护 `updated_time`，不使用 MySQL 的 `AUTO_INCREMENT`、`ON UPDATE CURRENT_TIMESTAMP` 和动态外键删除语句。
 
 ## 后端配置项
 
-来自 [end/src/main/resources/application.properties]：
+模板文件：`end/src/main/resources/application.properties.example`。
+
+首次运行复制为 `application.properties`：
 
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/mini_semester?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-spring.datasource.username=root
-spring.datasource.password=230038
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
-spring.config.import=optional:classpath:application-ai.properties
+spring.datasource.url=${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/mini_semester?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+spring.datasource.username=${SPRING_DATASOURCE_USERNAME:root}
+spring.datasource.password=${SPRING_DATASOURCE_PASSWORD:change-me}
+spring.datasource.driver-class-name=${SPRING_DATASOURCE_DRIVER_CLASS_NAME:com.mysql.cj.jdbc.Driver}
 
 spring.sql.init.mode=always
 spring.sql.init.schema-locations=classpath:schema.sql
 spring.sql.init.data-locations=classpath:data.sql
 
-mybatis.configuration.map-underscore-to-camel-case=true
-mybatis.configuration.log-impl=org.apache.ibatis.logging.stdout.StdOutImpl
-
 jwt.secret=mini-semester-jwt-secret-change-me
 jwt.expire-seconds=86400
 ```
 
-### 已确认的默认配置
+`application.properties` 已被 `.gitignore` 排除。
 
-- 后端服务端口：未显式配置，默认使用 Spring Boot 默认端口 `8080`
-- 数据库地址：`localhost:3306`
-- 数据库名：`mini_semester`
-- 数据库账号：`root`
-- 数据库密码：`230038`（需要改成你的实际密码）
-- JWT 有效期：`86400` 秒
+## Docker 环境
 
-## 可选 AI 环境
+- `end/Dockerfile`：Maven 多阶段构建，运行阶段仅保留 JRE 与 jar
+- `docker-compose.yml`：`db`、`app`、`web` 三容器
+- `nginx.conf`：静态站点托管与 7 组接口代理
+- `.env.example`：数据库口令模板
 
-后端会尝试加载可选文件：
+启动顺序：
 
-- `end/src/main/resources/application-ai.properties`
-
-如果未提供该文件：
-
-- 后端仍可正常启动
-- 只是 AI 相关能力不可用或走兜底逻辑
-
-建议配置项：
-
-```properties
-ai.base-url=你的模型服务地址
-ai.api-key=你的密钥
-ai.model=你的模型名称
+```bash
+cp .env.example .env
+cd front && npm install && npm run build && cd ..
+docker compose up -d --build
 ```
 
 ## 启动顺序建议
 
-1. 启动 MySQL，并创建 `mini_semester`
-2. 在 `end/` 启动后端
-3. 在 `front/` 启动前端
-
-对应命令：
-
-```bash
-cd end
-mvn spring-boot:run
-```
-
-```bash
-cd front
-npm install
-npm run dev
-```
-
-## 当前环境文件结论
-
-目前仓库里实际已确认到的环境信息有：
-
-- 前端使用 Node.js + npm
-- 后端使用 JDK 17 + Maven + Spring Boot 4
-- 数据库使用 MySQL 8.x
-- 前端开发代理指向后端 `127.0.0.1:8080`
-- 后端默认连接 `localhost:3306/mini_semester`
-- AI 配置为可选独立文件
+1. 本地开发：启动 MySQL → 复制配置文件 → 启动后端 → 启动前端
+2. 容器部署：构建前端 `dist` → 执行 `docker compose up -d --build` → 等待数据库健康检查 → 访问 `http://localhost`
 
 ## 维护建议
 
-- 后续如果增加 `.env`、`application-*.properties` 或 Docker 配置，可以继续补充到这份文档
-- 当前数据库密码和 JWT 密钥仍是明文默认值，部署前建议改为环境变量或外部配置
+- 数据库口令、JWT 密钥不要写入版本库。
+- 生产环境应把口令改为带盐慢哈希。
+- 审计日志需要按时间归档或分区。

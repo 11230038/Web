@@ -17,7 +17,7 @@ public final class UserRoleConfig {
         return switch (role) {
             case ROLE_ADMIN -> "管理员";
             case ROLE_PROJECT_OWNER -> "项目负责人";
-            case ROLE_EMPLOYEE -> "员工";
+            case ROLE_EMPLOYEE -> "普通成员";
             default -> "未知角色";
         };
     }

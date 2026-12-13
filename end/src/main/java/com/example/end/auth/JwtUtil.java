@@ -53,20 +53,20 @@ public class JwtUtil {
         try {
             String[] parts = token.split("\\.");
             if (parts.length != 3) {
-                throw new IllegalStateException("invalid jwt format");
+                throw new IllegalStateException("令牌格式错误");
             }
 
             String content = parts[0] + "." + parts[1];
             String expectedSignature = sign(content);
             if (!expectedSignature.equals(parts[2])) {
-                throw new IllegalStateException("invalid jwt signature");
+                throw new IllegalStateException("令牌签名无效");
             }
 
             byte[] payloadBytes = URL_DECODER.decode(parts[1]);
             Map<String, Object> payload = objectMapper.readValue(payloadBytes, Map.class);
             Number exp = (Number) payload.get("exp");
             if (exp == null || exp.longValue() < Instant.now().getEpochSecond()) {
-                throw new IllegalStateException("jwt token expired");
+                throw new IllegalStateException("令牌已过期");
             }
             return payload;
         } catch (IllegalStateException e) {

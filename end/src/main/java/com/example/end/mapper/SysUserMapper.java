@@ -39,6 +39,14 @@ public interface SysUserMapper {
 
     @Update("""
             update sys_user
+            set password = #{password},
+                updated_time = now()
+            where id = #{id}
+            """)
+    int updatePasswordById(@Param("id") Long id, @Param("password") String password);
+
+    @Update("""
+            update sys_user
             set role = #{role},
                 updated_time = now()
             where id = #{id}

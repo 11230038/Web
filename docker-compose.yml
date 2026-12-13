@@ -1,0 +1,54 @@
+services:
+  db:
+    image: enmotech/opengauss:5.0.0
+    privileged: true
+    environment:
+      GS_PASSWORD: ${DB_PASSWORD:-MiniSemester@123}
+      GS_DB: mini_semester
+    shm_size: 1gb
+    volumes:
+      - ogdata:/var/lib/opengauss
+    healthcheck:
+      test: ["CMD-SHELL", "LD_LIBRARY_PATH=/usr/local/opengauss/lib /usr/local/opengauss/bin/gsql -d postgres -U gaussdb -W $$GS_PASSWORD -c 'select 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks:
+      - webnet
+
+  app:
+    build: ./end
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:opengauss://db:5432/mini_semester
+      SPRING_DATASOURCE_USERNAME: gaussdb
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-MiniSemester@123}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.opengauss.Driver
+      SPRING_SQL_INIT_SCHEMA_LOCATIONS: classpath:schema-opengauss.sql
+      SPRING_SQL_INIT_DATA_LOCATIONS: classpath:data-opengauss.sql
+      SPRING_SQL_INIT_ENCODING: UTF-8
+      SPRING_SQL_INIT_SEPARATOR: "@@"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    networks:
+      - webnet
+
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./front/dist:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+    networks:
+      - webnet
+
+volumes:
+  ogdata:
+
+networks:
+  webnet:

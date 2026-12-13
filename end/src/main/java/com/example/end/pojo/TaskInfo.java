@@ -28,8 +28,6 @@ public class TaskInfo {
 
     private LocalDate dueDate;
 
-    private String aiSuggestion;
-
     private LocalDateTime createdTime;
 
     private LocalDateTime updatedTime;

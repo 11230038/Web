@@ -6,7 +6,6 @@ import {
   emptyProject,
   emptySummary,
   emptyTask,
-  mapPriority,
   priorityLabel,
   projectStatusLabel,
   readJson,
@@ -21,9 +20,6 @@ export function useWorkspaceApp() {
   const loading = ref(false)
   const saving = ref(false)
   const message = ref(null)
-  const successMessage = computed(() =>
-    message.value?.type === 'success' ? message.value.text : '',
-  )
   const errorMessage = computed(() =>
     message.value?.type === 'error' ? message.value.text : '',
   )
@@ -35,19 +31,6 @@ export function useWorkspaceApp() {
     username: '系统管理员',
     password: '123456',
   })
-
-  const aiForm = reactive({
-    projectName: '',
-    goal: '',
-    description: '',
-    importProjectId: '',
-  })
-
-  const breakdownResult = ref(null)
-  const selectedBreakdownIndexes = ref([])
-  const projectWorkspaceOpen = ref(false)
-  const breakdownModalOpen = ref(false)
-  const createProjectNeedsBreakdown = ref(true)
 
   const collections = reactive({
     projects: [],
@@ -69,11 +52,11 @@ export function useWorkspaceApp() {
     projectId: null,
     taskId: null,
     logId: null,
-    summaryId: null,
     memberId: null,
   })
 
   const modalState = reactive({
+    project: false,
     task: false,
     log: false,
     summary: false,
@@ -103,6 +86,14 @@ export function useWorkspaceApp() {
     phone: '',
   })
 
+  const operateLogState = reactive({
+    page: 1,
+    pageSize: 10,
+    total: 0,
+    totalPages: 1,
+    items: [],
+  })
+
   const isAuthed = computed(() => Boolean(token.value && currentUser.value))
   const isManager = computed(() =>
     Boolean(currentUser.value && [ROLE_ADMIN, ROLE_OWNER].includes(Number(currentUser.value.role))),
@@ -111,15 +102,6 @@ export function useWorkspaceApp() {
   const canCreateProject = computed(() =>
     [ROLE_MEMBER, ROLE_OWNER].includes(Number(currentUser.value?.role)),
   )
-  const canViewProjectForm = computed(() => Boolean(isManager.value || canCreateProject.value))
-  const canUseAiWorkspace = computed(() => Boolean(isManager.value))
-  const operateLogState = reactive({
-    page: 1,
-    pageSize: 10,
-    total: 0,
-    totalPages: 1,
-    items: [],
-  })
   const visibleMenus = computed(() =>
     MENUS.filter((item) => (!item.managerOnly || isManager.value) && (!item.adminOnly || isAdmin.value)),
   )
@@ -231,22 +213,6 @@ export function useWorkspaceApp() {
     return body?.data ?? body
   }
 
-  function resetAiWorkspace() {
-    aiForm.projectName = ''
-    aiForm.goal = ''
-    aiForm.description = ''
-    aiForm.importProjectId = ''
-    breakdownResult.value = null
-    selectedBreakdownIndexes.value = []
-  }
-
-  function prepareAiFormFromProject(project) {
-    if (!project) return
-    aiForm.importProjectId = project.id || ''
-    aiForm.projectName = project.name || aiForm.projectName
-    aiForm.description = project.description || aiForm.description
-  }
-
   function resetEditor(type) {
     if (type === 'project') {
       editor.project = emptyProject()
@@ -262,7 +228,6 @@ export function useWorkspaceApp() {
     }
     if (type === 'summary') {
       editor.summary = emptySummary()
-      editing.summaryId = null
     }
     if (type === 'member') {
       editor.member = emptyMember()
@@ -319,7 +284,7 @@ export function useWorkspaceApp() {
       }
       localStorage.setItem('currentUser', JSON.stringify(currentUser.value))
     } catch {
-      // Ignore profile refresh failures and keep the current auth state.
+      // 忽略资料刷新失败，保留当前登录态。
     }
   }
 
@@ -448,78 +413,28 @@ export function useWorkspaceApp() {
     return taskTitles[id] || `#${id ?? '-'}`
   }
 
-  function findProjectIdForAiImport() {
-    if (aiForm.importProjectId) return aiForm.importProjectId
-    if (editor.task.projectId) return editor.task.projectId
-
-    const normalizedName = aiForm.projectName?.trim()
-    if (!normalizedName) return null
-
-    return collections.projects.find((item) => item.name?.trim() === normalizedName)?.id || null
-  }
-
-  function resolveBreakdownAssigneeId(rawAssigneeId) {
-    const normalizedId = Number(rawAssigneeId)
-    if (Number.isFinite(normalizedId)) {
-      const matchedUser = collections.members.find((item) => item.id === normalizedId)
-      if (matchedUser) {
-        return matchedUser.id
-      }
+  function openProjectCreate() {
+    if (!canCreateProject.value) {
+      setMessage('error', '管理员不参与新建项目')
+      return
     }
-    return currentUser.value?.userId || collections.members[0]?.id || null
-  }
-
-  function resolveBreakdownDueDate(item, importProjectId) {
-    if (editor.task.dueDate) {
-      return editor.task.dueDate
-    }
-
-    const targetProject = collections.projects.find((project) => project.id === importProjectId)
-    if (targetProject?.endDate) {
-      return targetProject.endDate
-    }
-
-    const suggestedDays = Number(item?.suggestedDays)
-    const dueDate = new Date()
-    dueDate.setHours(0, 0, 0, 0)
-    dueDate.setDate(dueDate.getDate() + (Number.isFinite(suggestedDays) && suggestedDays > 0 ? suggestedDays : 7))
-    return dueDate.toISOString().slice(0, 10)
-  }
-
-  function openProjectWorkspace(mode = 'create', item = null) {
-    breakdownModalOpen.value = false
-    if (mode === 'edit' && item) {
-      editor.project = { ...item }
-      editing.projectId = item.id
-      prepareAiFormFromProject(item)
-    } else {
-      resetEditor('project')
-      resetAiWorkspace()
-      createProjectNeedsBreakdown.value = true
-    }
-    projectWorkspaceOpen.value = true
-  }
-
-  function closeProjectWorkspace() {
-    projectWorkspaceOpen.value = false
     resetEditor('project')
-    createProjectNeedsBreakdown.value = true
-  }
-
-  function openBreakdownModal(project = null) {
-    if (project) {
-      prepareAiFormFromProject(project)
-    }
-    breakdownModalOpen.value = true
-  }
-
-  function closeBreakdownModal() {
-    breakdownModalOpen.value = false
-    resetAiWorkspace()
+    modalState.project = true
   }
 
   function editProject(item) {
-    openProjectWorkspace('edit', item)
+    if (!isManager.value) {
+      setMessage('error', '只有管理员或项目负责人可以编辑项目')
+      return
+    }
+    editor.project = { ...emptyProject(), ...item }
+    editing.projectId = item.id
+    modalState.project = true
+  }
+
+  function closeProjectModal() {
+    modalState.project = false
+    resetEditor('project')
   }
 
   function editTask(item) {
@@ -539,22 +454,6 @@ export function useWorkspaceApp() {
     }
     editing.logId = item.id
     modalState.log = true
-  }
-
-  function editSummary(item) {
-    setMessage('error', '总结不支持编辑')
-    return
-    const currentUserId = currentUser.value?.userId
-    if (!isManager.value && item.creatorId !== currentUserId) {
-      setMessage('error', '只有总结创建者本人和管理员可操作')
-      return
-    }
-    editor.summary = {
-      ...emptySummary(),
-      ...item,
-    }
-    editing.summaryId = item.id
-    modalState.summary = true
   }
 
   function editMember(item) {
@@ -689,41 +588,24 @@ export function useWorkspaceApp() {
     try {
       if (editing.projectId) {
         if (!isManager.value) {
-          throw new Error('只有项目管理员可以编辑项目')
+          throw new Error('只有管理员或项目负责人可以编辑项目')
         }
         const payload = { ...editor.project, ownerId: editor.project.ownerId || null }
         await api('/projectInfos', { method: 'PUT', body: JSON.stringify(payload) })
-        prepareAiFormFromProject(editor.project)
-        await loadDashboard()
-        closeProjectWorkspace()
         setMessage('success', '项目内容已更新。')
       } else {
         if (!canCreateProject.value) {
-          throw new Error('只有成员和项目负责人可以新增项目')
+          throw new Error('管理员不参与新建项目')
         }
-        const shouldOpenBreakdown = createProjectNeedsBreakdown.value
         const payload = { ...editor.project, ownerId: currentUser.value?.userId || null }
-        const createdProject = await api('/projectInfos', {
+        await api('/projectInfos', {
           method: 'POST',
           body: JSON.stringify(payload),
         })
-        editor.project = { ...createdProject }
-        editing.projectId = createdProject.id
-        prepareAiFormFromProject(createdProject)
-        await loadDashboard()
-        closeProjectWorkspace()
-
-        if (shouldOpenBreakdown) {
-          if (canUseAiWorkspace.value) {
-            openBreakdownModal(createdProject)
-            setMessage('success', '项目创建成功，已为你打开 AI 拆解工作台。')
-          } else {
-            setMessage('success', '项目创建成功，但当前账号暂未开通 AI 拆解权限。')
-          }
-        } else {
-          setMessage('success', '项目创建成功。')
-        }
+        setMessage('success', '项目创建成功。')
       }
+      closeProjectModal()
+      await loadDashboard()
     } catch (error) {
       setMessage('error', error.message)
     } finally {
@@ -830,24 +712,14 @@ export function useWorkspaceApp() {
     saving.value = true
     setMessage('', '')
     try {
-      const currentUserId = currentUser.value?.userId
       const payload = {
         ...editor.summary,
-        creatorId: editor.summary.creatorId || currentUserId || null,
+        creatorId: editor.summary.creatorId || currentUser.value?.userId || null,
         projectId: editor.summary.projectId || null,
         taskId: editor.summary.taskId || null,
       }
-      if (editing.summaryId) {
-        throw new Error('总结不支持编辑')
-        if (!isManager.value && payload.creatorId !== currentUserId) {
-          throw new Error('只有总结创建者本人和管理员可操作')
-        }
-        await api('/taskSummaries', { method: 'PUT', body: JSON.stringify(payload) })
-        setMessage('success', '总结已更新')
-      } else {
-        await api('/taskSummaries', { method: 'POST', body: JSON.stringify(payload) })
-        setMessage('success', '总结已新增')
-      }
+      await api('/taskSummaries', { method: 'POST', body: JSON.stringify(payload) })
+      setMessage('success', '总结已新增')
       closeSummaryModal()
       await loadDashboard()
     } catch (error) {
@@ -873,9 +745,6 @@ export function useWorkspaceApp() {
     try {
       if (!isAdmin.value) {
         throw new Error('只有管理员能操作成员列表')
-      }
-      if (!editing.memberId && !isAdmin.value) {
-        throw new Error('只有管理员可以新增成员')
       }
       const payload = { ...editor.member }
       if (!payload.password) {
@@ -973,101 +842,11 @@ export function useWorkspaceApp() {
     }
   }
 
-  async function generateProjectBreakdown() {
-    saving.value = true
-    setMessage('', '')
-    try {
-      if (!aiForm.projectName && editor.project.name) {
-        aiForm.projectName = editor.project.name
-      }
-      if (!aiForm.description && editor.project.description) {
-        aiForm.description = editor.project.description
-      }
-      const data = await api('/api/ai/project-breakdown', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...aiForm,
-          projectId: aiForm.importProjectId || editor.task.projectId || null,
-        }),
-      })
-      breakdownResult.value = data
-      selectedBreakdownIndexes.value = (data.items || []).map((_, index) => index)
-      setMessage('success', 'AI 拆解结果已生成')
-    } catch (error) {
-      setMessage('error', error.message)
-    } finally {
-      saving.value = false
-    }
-  }
-
-  async function importSelectedBreakdownTasks() {
-    if (!breakdownResult.value?.items?.length) {
-      setMessage('error', '没有可导入的拆解任务')
-      return
-    }
-
-    const importProjectId = findProjectIdForAiImport()
-    if (!importProjectId) {
-      setMessage('error', '请先完成项目创建，系统才能把拆解任务导入到新项目中')
-      return
-    }
-
-    const selectedItems = breakdownResult.value.items
-      .map((item, index) => ({ item, index }))
-      .filter(({ index }) => selectedBreakdownIndexes.value.includes(index))
-
-    if (!selectedItems.length) {
-      setMessage('error', '请至少选择一条拆解任务')
-      return
-    }
-
-    saving.value = true
-    setMessage('', '')
-    try {
-      await Promise.all(
-        selectedItems.map(({ item, index }) =>
-          api('/taskInfos', {
-            method: 'POST',
-            body: JSON.stringify({
-              creatorId: currentUser.value.userId,
-              assigneeId: resolveBreakdownAssigneeId(item.assigneeId),
-              projectId: importProjectId || null,
-              parentId: null,
-              title: item.title || `拆解任务 ${index + 1}`,
-              description: item.description || '',
-              priority: mapPriority(item.priority),
-              status: 0,
-              dueDate: resolveBreakdownDueDate(item, importProjectId),
-              aiSuggestion: breakdownResult.value.summary || '',
-            }),
-          }),
-        ),
-      )
-      activeMenu.value = 'tasks'
-      closeBreakdownModal()
-      editor.task.projectId = importProjectId
-      await loadDashboard()
-      setMessage('success', `已导入 ${selectedItems.length} 条任务`)
-    } catch (error) {
-      setMessage('error', error.message)
-    } finally {
-      saving.value = false
-    }
-  }
-
-  function toggleBreakdown(index) {
-    if (selectedBreakdownIndexes.value.includes(index)) {
-      selectedBreakdownIndexes.value = selectedBreakdownIndexes.value.filter((item) => item !== index)
-    } else {
-      selectedBreakdownIndexes.value = [...selectedBreakdownIndexes.value, index]
-    }
-  }
-
   async function changePassword() {
     saving.value = true
     setMessage('', '')
     try {
-      await api('/sysUsers/change-password', {
+      await api('/auth/change-password', {
         method: 'POST',
         body: JSON.stringify(passwordForm),
       })
@@ -1109,38 +888,29 @@ export function useWorkspaceApp() {
   return {
     activeMenu,
     activeMenuLabel,
-    aiForm,
     availableLogTasks,
-    breakdownResult,
     canCreateProject,
-    canUseAiWorkspace,
-    canViewProjectForm,
+    changePassword,
     clearMessage,
-    closeBreakdownModal,
     closeDeleteDialog,
     closeLogModal,
     closeMemberModal,
     closePasswordModal,
     closeProfileModal,
-    closeProjectWorkspace,
+    closeProjectModal,
     closeSummaryModal,
     closeTaskModal,
-    changePassword,
-    confirmDelete,
     collections,
-    createProjectNeedsBreakdown,
+    confirmDelete,
     currentUser,
     deleteDialog,
     editLog,
     editMember,
     editProject,
-    editSummary,
     editTask,
     editing,
     editor,
     errorMessage,
-    generateProjectBreakdown,
-    importSelectedBreakdownTasks,
     isAdmin,
     isAuthed,
     isManager,
@@ -1153,12 +923,11 @@ export function useWorkspaceApp() {
     modalState,
     myTasks,
     operateLogState,
-    openBreakdownModal,
     openLogCreate,
     openMemberCreate,
     openPasswordModal,
     openProfileModal,
-    openProjectWorkspace,
+    openProjectCreate,
     openSummaryCreate,
     openTaskCreate,
     overviewCards,
@@ -1167,23 +936,20 @@ export function useWorkspaceApp() {
     priorityLabel,
     projectNameById,
     projectStatusLabel,
-    breakdownModalOpen,
-    projectWorkspaceOpen,
-    requestRemoveLog,
-    requestRemoveMember,
-    requestRemoveProject,
-    requestRemoveSummary,
-    requestRemoveTask,
+    refreshOperateLogs,
     removeLog,
     removeMember,
     removeProject,
     removeSummary,
     removeTask,
-    resetAiWorkspace,
+    requestRemoveLog,
+    requestRemoveMember,
+    requestRemoveProject,
+    requestRemoveSummary,
+    requestRemoveTask,
     resetEditor,
     roleLabel,
     saving,
-    selectedBreakdownIndexes,
     setMessage,
     submitLog,
     submitMember,
@@ -1191,14 +957,11 @@ export function useWorkspaceApp() {
     submitProject,
     submitSummary,
     submitTask,
-    successMessage,
     summaryTypeLabel,
     taskTitleById,
-    toggleBreakdown,
     updateMyTaskStatus,
     updateOperateLogPage,
     updateOperateLogPageSize,
-    refreshOperateLogs,
     userNameById,
     visibleMenus,
   }

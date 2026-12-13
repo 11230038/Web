@@ -18,12 +18,12 @@ public class AuthService {
 
     public AuthLoginResponse login(AuthLoginRequest request) {
         if (request == null || isBlank(request.getUsername()) || isBlank(request.getPassword())) {
-            throw new IllegalArgumentException("username and password are required");
+            throw new IllegalArgumentException("用户名和密码不能为空");
         }
 
         SysUser user = sysUserService.getByUsername(request.getUsername().trim());
         if (user == null || !PasswordUtil.matches(request.getPassword(), user.getPassword())) {
-            throw new IllegalArgumentException("username or password is incorrect");
+            throw new IllegalArgumentException("用户名或密码错误");
         }
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());

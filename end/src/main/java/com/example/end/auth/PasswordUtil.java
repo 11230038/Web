@@ -12,7 +12,7 @@ public final class PasswordUtil {
             return false;
         }
         String md5 = md5(rawPassword);
-        return storedPassword.equals(rawPassword) || storedPassword.equalsIgnoreCase(md5);
+        return storedPassword.equalsIgnoreCase(md5);
     }
 
     public static String md5(String value) {

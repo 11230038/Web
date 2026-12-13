@@ -1,23 +1,35 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import ActionModal from '../ActionModal.vue'
 import PaginationControls from '../PaginationControls.vue'
 
 const props = defineProps({
   canCreateProject: { type: Boolean, default: false },
   collections: { type: Object, required: true },
+  editing: { type: Object, required: true },
+  editor: { type: Object, required: true },
   isManager: { type: Boolean, default: false },
+  modalOpen: { type: Boolean, default: false },
   priorityLabel: { type: Function, required: true },
   projectStatusLabel: { type: Function, required: true },
+  saving: { type: Boolean, default: false },
   userNameById: { type: Function, required: true },
 })
 
-defineEmits(['create-project', 'edit-project', 'remove-project'])
+defineEmits([
+  'close-project-modal',
+  'create-project',
+  'edit-project',
+  'remove-project',
+  'submit-project',
+])
 
 const page = ref(1)
 const pageSize = ref(5)
 const pageSizeOptions = [5, 10, 12]
 
 const totalPages = computed(() => Math.max(1, Math.ceil(props.collections.projects.length / pageSize.value)))
+
 const pagedProjects = computed(() => {
   const start = (page.value - 1) * pageSize.value
   return props.collections.projects.slice(start, start + pageSize.value)
@@ -78,5 +90,60 @@ watch([() => props.collections.projects.length, pageSize], () => {
         @update:page-size="pageSize = $event; page = 1"
       />
     </article>
+
+    <ActionModal
+      :open="modalOpen"
+      :title="editing.projectId ? '编辑项目' : '新建项目'"
+      @close="$emit('close-project-modal')"
+    >
+      <form class="form-grid" @submit.prevent="$emit('submit-project')">
+        <label>
+          项目名称
+          <input v-model="editor.project.name" required />
+        </label>
+
+        <label v-if="editing.projectId">
+          项目负责人
+          <input :value="userNameById(editor.project.ownerId)" readonly />
+        </label>
+
+        <label class="full">
+          项目描述
+          <textarea v-model="editor.project.description" rows="3" />
+        </label>
+
+        <label>
+          优先级
+          <select v-model.number="editor.project.priority">
+            <option :value="0">低</option>
+            <option :value="1">中</option>
+            <option :value="2">高</option>
+          </select>
+        </label>
+
+        <label>
+          状态
+          <select v-model.number="editor.project.status">
+            <option :value="0">未开始</option>
+            <option :value="1">进行中</option>
+            <option :value="2">已完成</option>
+          </select>
+        </label>
+
+        <label>
+          开始日期
+          <input v-model="editor.project.startDate" type="date" required />
+        </label>
+
+        <label>
+          结束日期
+          <input v-model="editor.project.endDate" type="date" required />
+        </label>
+
+        <button class="primary-btn full" :disabled="saving">
+          {{ saving ? '提交中...' : editing.projectId ? '保存项目' : '创建项目' }}
+        </button>
+      </form>
+    </ActionModal>
   </section>
 </template>

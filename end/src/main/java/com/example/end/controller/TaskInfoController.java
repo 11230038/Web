@@ -112,7 +112,6 @@ public class TaskInfoController {
         targetTask.setPriority(existingTask.getPriority());
         targetTask.setStatus(newStatus == null ? existingTask.getStatus() : newStatus);
         targetTask.setDueDate(existingTask.getDueDate());
-        targetTask.setAiSuggestion(existingTask.getAiSuggestion());
         return targetTask;
     }
 

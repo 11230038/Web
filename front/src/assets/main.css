@@ -138,23 +138,6 @@ textarea:focus {
   cursor: not-allowed;
 }
 
-.banner {
-  margin: 0 0 18px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  font-size: 14px;
-}
-
-.banner.success {
-  background: rgba(47, 127, 115, 0.16);
-  color: #1f685d;
-}
-
-.banner.error {
-  background: rgba(212, 111, 106, 0.16);
-  color: #923f3b;
-}
-
 .workspace-alert-shell {
   margin: 0 0 18px;
 }
@@ -438,25 +421,6 @@ textarea:focus {
   color: var(--muted);
 }
 
-.breakdown-card {
-  display: grid;
-  grid-template-columns: 20px 1fr;
-  gap: 14px;
-  align-items: flex-start;
-  padding: 16px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.62);
-}
-
-.breakdown-card input {
-  margin-top: 4px;
-}
-
-.breakdown-card p {
-  margin: 6px 0 0;
-  color: var(--muted);
-}
-
 .tag-group {
   display: flex;
   gap: 8px;
@@ -473,17 +437,6 @@ textarea:focus {
   color: var(--brand-deep);
   font-size: 12px;
   font-weight: 700;
-}
-
-.suggestion-box {
-  min-height: 320px;
-  margin: 0;
-  padding: 18px;
-  border-radius: 20px;
-  background: #221f27;
-  color: #f8f2eb;
-  white-space: pre-wrap;
-  line-height: 1.7;
 }
 
 .workspace-modal {
@@ -520,26 +473,6 @@ textarea:focus {
 
 .workspace-header {
   margin-bottom: 20px;
-}
-
-.workspace-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.workspace-panel {
-  grid-column: span 1;
-}
-
-.workspace-panel.wide {
-  grid-column: 1 / -1;
-}
-
-.workspace-results {
-  display: grid;
-  gap: 14px;
-  margin-top: 18px;
 }
 
 .pagination-bar {

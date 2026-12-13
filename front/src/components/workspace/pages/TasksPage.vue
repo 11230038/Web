@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import ActionModal from '../ActionModal.vue'
 import PaginationControls from '../PaginationControls.vue'
 
+// 任务管理页接收工作台传入的集合数据、当前用户、编辑表单和权限信息。
 const props = defineProps({
   collections: { type: Object, required: true },
   currentUser: { type: Object, required: true },
@@ -17,6 +18,7 @@ const props = defineProps({
   userNameById: { type: Function, required: true },
 })
 
+// 页面只抛出任务相关事件，具体接口调用和状态更新由 useWorkspaceApp 统一处理。
 defineEmits([
   'close-task-modal',
   'edit-task',
@@ -26,16 +28,24 @@ defineEmits([
   'update-task-status',
 ])
 
+// 任务列表分页状态。
 const page = ref(1)
 const pageSize = ref(5)
 const pageSizeOptions = [5, 10, 12]
 
+// 根据任务总数计算总页数，至少保留 1 页，避免空数据时分页组件异常。
 const totalPages = computed(() => Math.max(1, Math.ceil(props.collections.tasks.length / pageSize.value)))
+
+// 当前页要展示的任务数据。
 const pagedTasks = computed(() => {
   const start = (page.value - 1) * pageSize.value
   return props.collections.tasks.slice(start, start + pageSize.value)
 })
+
+// 管理员和项目负责人可以编辑、删除任务。
 const canManageTasks = computed(() => props.isManager || Number(props.currentUser?.role) === 0)
+
+// 只有项目负责人可以从任务页新增任务，管理员不显示新增任务入口。
 const canCreateTask = computed(() => Number(props.currentUser?.role) !== 0 && props.isManager)
 
 function normalizeId(value) {
@@ -43,6 +53,7 @@ function normalizeId(value) {
   return Number.isFinite(normalized) ? normalized : null
 }
 
+// 执行成员下拉框：允许选择当前用户本人或普通成员。
 const assignableMembers = computed(() => {
   const currentUserId = normalizeId(props.currentUser.userId)
 
@@ -53,12 +64,14 @@ const assignableMembers = computed(() => {
   })
 })
 
+// 当任务数量或每页条数变化后，如果当前页超出范围，则自动回到最后一页。
 watch([() => props.collections.tasks.length, pageSize], () => {
   if (page.value > totalPages.value) {
     page.value = totalPages.value
   }
 })
 
+// 当可选成员变化时，清理已经不在可选范围内的执行成员。
 watch(
   [() => props.editor.task.projectId, assignableMembers],
   () => {
@@ -78,6 +91,7 @@ watch(
 <template>
   <section class="page-grid">
     <article class="panel wide">
+      <!-- 任务列表头部：展示标题和新增任务入口。 -->
       <div class="panel-head">
         <h3>任务列表</h3>
         <div class="actions">
@@ -87,6 +101,7 @@ watch(
         </div>
       </div>
 
+      <!-- 任务数据表格：展示任务所属项目、负责人、优先级、状态和操作。 -->
       <table class="data-table">
         <thead>
           <tr>
@@ -122,6 +137,7 @@ watch(
         </tbody>
       </table>
 
+      <!-- 底部分页控件：切换页码或每页条数。 -->
       <PaginationControls
         :page="page"
         :page-size="pageSize"
@@ -133,6 +149,7 @@ watch(
       />
     </article>
 
+    <!-- 任务新增/编辑弹窗：复用同一个表单，根据 editing.taskId 判断模式。 -->
     <ActionModal
       :open="canManageTasks && modalOpen"
       :title="editing.taskId ? '编辑任务' : '新增任务'"
@@ -208,11 +225,6 @@ watch(
         <label>
           截止日期
           <input v-model="editor.task.dueDate" type="date" required />
-        </label>
-
-        <label class="full">
-          AI 建议
-          <textarea v-model="editor.task.aiSuggestion" rows="3" />
         </label>
 
         <button class="primary-btn full" :disabled="saving">
